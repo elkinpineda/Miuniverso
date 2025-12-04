@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Universo Romántico</title>
+<style>
+  body, html {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    height: 100%;
+    font-family: Arial, sans-serif;
+    background: black;
+  }
+  canvas {
+    display: block;
+  }
+  /* Overlay inicial */
+  #overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at center, rgba(0,0,0,0.9), rgba(0,0,0,0.95));
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 10;
+  }
+  #overlay h1 {
+    font-size: 2em;
+    margin: 20px;
+  }
+  #overlay button {
+    padding: 15px 30px;
+    font-size: 1.2em;
+    border: none;
+    background: red;
+    color: white;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(255,0,0,0.7);
+    transition: transform 0.2s;
+  }
+  #overlay button:hover {
+    transform: scale(1.1);
+  }
+</style>
+</head>
+<body>
+
+<div id="overlay">
+  <h1>Este programador está enamorado de la estrella más linda del universo 🌟</h1>
+  <button id="enterBtn">Entrar a mi universo</button>
+</div>
+
+<canvas id="universe"></canvas>
+
+<!-- Música de fondo -->
+<audio id="bgMusic" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop></audio>
+
+<script>
+const canvas = document.getElementById('universe');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let centerX = canvas.width/2;
+let centerY = canvas.height/2;
+
+// Variables para animación
+let stars = [], planets = [], words = [], comets = [], hearts = [], roses = [];
+
+// Frases románticas
+const phrases = [
+  "Me encantas 💖","Eres increíble ✨","Contigo todo es mejor 🌌",
+  "Nunca dejo de pensar en ti 💕","Eres mi universo ❤️",
+  "Cada momento contigo es mágico ✨","Eres mi estrella favorita 🌟",
+  "Me haces sonreír 😍","Eres las estrella mas linda 💌","Eres especial para mí Chelsea 💝"
+];
+
+// Fotos (planetas)
+const fotoSrc = ["foto1.jpg","foto2.jpg","foto3.jpg"]; // Cambia tus fotos aquí
+const fotos = [];
+fotoSrc.forEach(src=>{
+  const img = new Image();
+  img.src = src;
+  fotos.push(img);
+});
+
+// Corazón central palpitante
+let heartScale = 1;
+let heartDir = 0.005;
+
+function drawHeart(ctx,x,y,size){
+  heartScale += heartDir;
+  if(heartScale > 1.2 || heartScale < 0.8) heartDir *= -1;
+
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size/100 * heartScale, size/100 * heartScale);
+  ctx.beginPath();
+  ctx.moveTo(50,15);
+  ctx.bezierCurveTo(50,0, 90,0, 90,37);
+  ctx.bezierCurveTo(90,60, 50,77, 50,100);
+  ctx.bezierCurveTo(50,77, 10,60, 10,37);
+  ctx.bezierCurveTo(10,0, 50,0, 50,15);
+  ctx.fillStyle = "red";
+  ctx.shadowColor = "rgba(255,0,0,0.7)";
+  ctx.shadowBlur = 30;
+  ctx.fill();
+  ctx.restore();
+}
+
+// Dibujar corazoncitos
+function drawHearts(){
+  hearts.forEach(h=>{
+    ctx.save();
+    ctx.translate(h.x,h.y);
+    ctx.scale(h.size/20, h.size/20);
+    ctx.beginPath();
+    ctx.moveTo(10,0);
+    ctx.bezierCurveTo(10,-10, 20,-10, 20,5);
+    ctx.bezierCurveTo(20,15, 10,25, 10,30);
+    ctx.bezierCurveTo(10,25, 0,15, 0,5);
+    ctx.bezierCurveTo(0,-10, 10,-10, 10,0);
+    ctx.fillStyle = "pink";
+    ctx.globalAlpha = h.alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    h.y -= h.speed;
+    if(h.y < -30){
+      h.y = canvas.height + 30;
+      h.x = Math.random()*canvas.width;
+    }
+  });
+}
+
+// Dibujar rosas
+function drawRoses(){
+  roses.forEach(r=>{
+    ctx.save();
+    ctx.translate(r.x,r.y);
+    ctx.beginPath();
+    ctx.fillStyle = `rgba(255,0,0,${r.alpha})`;
+    ctx.arc(0,0,r.size/2,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    r.y -= r.speed;
+    if(r.y < -50){
+      r.y = canvas.height + 50;
+      r.x = Math.random()*canvas.width;
+    }
+  });
+}
+
+// Fondo tipo nebulosa
+function drawBackground(){
+  const grad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, canvas.width/2);
+  grad.addColorStop(0,"rgba(20,20,60,0.8)");
+  grad.addColorStop(0.5,"rgba(40,20,80,0.6)");
+  grad.addColorStop(1,"rgba(0,0,0,1)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+// Dibujar cometas
+function drawComets(){
+  comets.forEach(c=>{
+    ctx.save();
+    ctx.strokeStyle = "white";
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(c.x - c.length*Math.cos(c.angle), c.y + c.length*Math.sin(c.angle));
+    ctx.stroke();
+    ctx.restore();
+
+    c.x += c.speed*Math.cos(c.angle);
+    c.y -= c.speed*Math.sin(c.angle);
+
+    if(c.x > canvas.width + 100 || c.y < -100){
+      c.x = -50;
+      c.y = Math.random()*canvas.height/2;
+      c.length = 50 + Math.random()*50;
+      c.speed = 5 + Math.random()*5;
+      c.angle = Math.random()*0.5 + 0.2;
+    }
+  });
+}
+
+// Animación principal
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBackground();
+
+  // Estrellas
+  stars.forEach(s=>{
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.radius,0,Math.PI*2);
+    ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+    ctx.fill();
+    s.alpha += s.delta;
+    if(s.alpha>1 || s.alpha<0.2) s.delta *= -1;
+  });
+
+  // Corazón central
+  drawHeart(ctx,centerX,centerY,180);
+
+  // Planetas orbitando
+  planets.forEach(p=>{
+    p.angle += p.speed;
+    const x = centerX + p.radius*Math.cos(p.angle) - p.size/2;
+    const y = centerY + p.radius*Math.sin(p.angle) - p.size/2;
+    ctx.drawImage(p.img, x, y, p.size, p.size);
+  });
+
+  // Palabras flotando
+  words.forEach(w=>{
+    ctx.font = `${w.size}px Arial`;
+    ctx.fillStyle = w.color;
+    ctx.globalAlpha = w.alpha;
+    ctx.fillText(w.text, w.x, w.y);
+    ctx.globalAlpha = 1;
+    w.y -= w.speed;
+    if(w.y < -50){
+      w.y = canvas.height + 50;
+      w.x = Math.random()*canvas.width;
+      w.text = phrases[Math.floor(Math.random()*phrases.length)];
+    }
+  });
+
+  drawHearts();
+  drawRoses();
+  drawComets();
+
+  requestAnimationFrame(animate);
+}
+
+// Inicializar variables de animación
+function setupUniverse(){
+  // Estrellas
+  stars = [];
+  for(let i=0;i<200;i++){
+    stars.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      radius: Math.random()*1.5,
+      alpha: Math.random(),
+      delta: Math.random()*0.02
+    });
+  }
+
+  // Planetas
+  planets = [];
+  fotos.forEach((img,index)=>{
+    for(let i=0;i<5;i++){
+      planets.push({
+        img: img,
+        angle: Math.random()*Math.PI*2,
+        radius: 80 + i*50 + Math.random()*50,
+        speed: 0.01 + Math.random()*0.02,
+        size: 40 + Math.random()*20
+      });
+    }
+  });
+
+  // Palabras
+  words = [];
+  for(let i=0;i<30;i++){
+    words.push({
+      text: phrases[Math.floor(Math.random()*phrases.length)],
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      size: 15 + Math.random()*20,
+      speed: 0.2 + Math.random()*0.5,
+      alpha: 0.5 + Math.random()*0.5,
+      color: `hsl(${Math.random()*360},70%,80%)`
+    });
+  }
+
+  // Cometas
+  comets = [];
+  for(let i=0;i<10;i++){
+    comets.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height/2,
+      length: 50 + Math.random()*50,
+      speed: 5 + Math.random()*5,
+      angle: Math.random()*0.5 + 0.2
+    });
+  }
+
+  // Corazoncitos
+  hearts = [];
+  for(let i=0;i<40;i++){
+    hearts.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      size: 10 + Math.random()*20,
+      speed: 0.2 + Math.random()*0.5,
+      alpha: 0.5 + Math.random()*0.5
+    });
+  }
+
+  // Rosas
+  roses = [];
+  for(let i=0;i<30;i++){
+    roses.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      size: 20 + Math.random()*20,
+      speed: 0.1 + Math.random()*0.3,
+      alpha: 0.6 + Math.random()*0.4
+    });
+  }
+
+  animate();
+}
+
+// Botón para entrar al universo
+document.getElementById('enterBtn').addEventListener('click',()=>{
+  document.getElementById('overlay').style.display = 'none';
+  setupUniverse();
+  document.getElementById('bgMusic').play();
+});
+
+// Ajuste al cambiar tamaño de ventana
+window.addEventListener('resize',()=>{
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  centerX = canvas.width/2;
+  centerY = canvas.height/2;
+});
+</script>
+</body>
+</html>
